@@ -137,17 +137,13 @@ def _merge_application_alias(
     _merge_alias_node(neo4j_client, alias_name)
     neo4j_client.execute_write(
         """
-        MERGE (application:Application {cmdb_id: $cmdb_id})
-        SET application.id = $cmdb_id,
-            application.name = coalesce(application.name, $resolved_name)
-        WITH application
+        MATCH (application:Application {cmdb_id: $cmdb_id})
         MATCH (alias:Alias {normalized_name: $normalized_name})
         MERGE (alias)-[r:MAY_REFER_TO]->(application)
         SET r.source_kind = $source_kind
         """,
         {
             "cmdb_id": cmdb_id,
-            "resolved_name": resolved_name.strip(),
             "normalized_name": normalize_alias_name(alias_name),
             "source_kind": ALIAS_SOURCE_KIND_KNOWLEDGE_BASE,
         },

@@ -3,6 +3,12 @@ from services.archimate_import_service import ArchiMateElement, _default_mapping
 from services.review_service import rerun_single_document_from_artifact
 from skills.graph_writer import GraphWriter
 from services.review_service import reconstruct_extracted_process, reconstruct_match_result
+from services.alias_service import sync_curated_aliases
+
+
+def test_alias_sync_does_not_recreate_deleted_cmdb_application(graph_client):
+    sync_curated_aliases(graph_client, [{"anwendung_name": "SAP", "resolved_to": "ERP", "cmdb_id": "missing"}], [])
+    assert graph_client.execute_read_unvalidated("MATCH (a:Application) RETURN count(a) AS count") == [{"count": 0}]
 
 
 def document(name="Renamed process", process_id="p1", applications=None):

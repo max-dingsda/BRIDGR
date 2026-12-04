@@ -79,7 +79,7 @@ def test_sync_curated_aliases_projects_application_and_org_aliases() -> None:
     assert written == 2
     queries = [query for query, _ in client.queries]
     assert any("MATCH (:Alias)-[r:MAY_REFER_TO]->()" in query for query in queries)
-    assert any("MERGE (application:Application {cmdb_id: $cmdb_id})" in query for query in queries)
+    assert any("MATCH (application:Application {cmdb_id: $cmdb_id})" in query for query in queries)
     assert any("MERGE (org_unit:OrgUnit {name: $target_name})" in query for query in queries)
     assert any("MATCH (alias:Alias)" in query and "DELETE alias" in query for query in queries)
 
