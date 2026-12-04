@@ -7,51 +7,40 @@ import pytest
 
 from core.neo4j_utils import Neo4jConnectionError
 from core.llm_client import LlmClientError
+from core.app_config import AppConfig
+from services import query_service
 from services.query_service import (
     _build_llm_history,
-    _collect_protected_names,
     _diagram_followup_response,
     _diagram_source_from_history,
     _extract_cypher_from_response,
     _format_query_result,
-    _polish_response_language,
     _translate_error_for_user,
     _run_tool_use_turn,
     _EXECUTE_CYPHER_TOOL_SCHEMA,
 )
 
 
-def test_polish_response_language_uses_a_separate_language_only_prompt() -> None:
-    llm_client = MagicMock()
-    llm_client.generate_chat.return_value = "Es gibt drei Prozesse."
+@pytest.mark.parametrize("mode", ["prompt-only", "tool-use"])
+@pytest.mark.parametrize("query", ["MATCH (a:Application) RETURN a.name AS name", ""])
+def test_grounded_answer_preserves_negation_number_and_identifier(mode, query, monkeypatch):
+    original = "APP-123 unterstützt nicht 3 Prozesse."
+    modified = "APP-124 unterstützt 4 Prozesse."
+    rows = [{"name": "APP-123"}]
+    client = MagicMock()
+    client.generate_chat.return_value = modified
+    output = MagicMock()
+    monkeypatch.setattr(query_service, "OpenAICompatibleClient", lambda *_: client)
+    monkeypatch.setattr(query_service, "get_session_chat_client", lambda *_: MagicMock())
+    monkeypatch.setattr(query_service, "append_chat_message", output)
+    monkeypatch.setattr(query_service, "_build_chat_system_prompt", lambda *_: "system")
+    monkeypatch.setattr(query_service, "_run_prompt_only_turn", lambda *_: (original, query, rows))
+    monkeypatch.setattr(query_service, "_run_tool_use_turn", lambda *_: (original, query, rows))
 
-    result = _polish_response_language(
-        llm_client,
-        "Welche Prozesse gibt es?",
-        "There are three Process nodes.",
-        ["ns-prd-001"],
-    )
+    query_service.run_query_chat_turn("Welche Prozesse?", AppConfig(chat_mode=mode))
 
-    assert result == "Es gibt drei Prozesse."
-    messages = llm_client.generate_chat.call_args.args[0]
-    assert "Preserve every fact" in messages[0]["content"]
-    assert "Correct spelling" in messages[0]["content"]
-    assert "business slang" in messages[0]["content"]
-    assert "Graph schema" not in messages[0]["content"]
-    assert '"ns-prd-001"' in messages[1]["content"]
-
-
-def test_polish_response_language_keeps_original_on_llm_error() -> None:
-    llm_client = MagicMock()
-    llm_client.generate_chat.side_effect = LlmClientError("offline")
-
-    assert _polish_response_language(llm_client, "Question", "Original answer") == "Original answer"
-
-
-def test_collect_protected_names_preserves_result_names_but_not_schema_terms() -> None:
-    rows = [{"application": "SAP SD", "server": "ns-prd-001", "type": "Application"}]
-
-    assert _collect_protected_names(rows) == ["SAP SD", "ns-prd-001"]
+    assert output.call_args.args[1] == original
+    client.generate_chat.assert_not_called()
 
 
 def test_diagram_followup_reuses_the_latest_suitable_stored_result() -> None:

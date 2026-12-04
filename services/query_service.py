@@ -13,7 +13,6 @@ from services.alias_service import lookup_alias_matches
 from services.graph_view_service import (
     ANSWER_DIAGRAM_NODE_LIMIT,
     answer_diagram_is_renderable,
-    collect_seed_candidates,
     count_answer_nodes,
 )
 from services.runtime_service import (
@@ -31,24 +30,6 @@ _DIAGRAM_REQUEST_PATTERN = re.compile(
     r"\b(diagramm?|visuali[sz](?:e|iere|ierung|ation)|darstell(?:en|ung)|show.*diagram)\b",
     re.IGNORECASE,
 )
-
-_RESPONSE_POLISH_PROMPT = """You are the final copy editor for an enterprise architecture assistant.
-Return a complete rewritten version of the answer in the language of the user's most recent
-natural-language message.
-
-Hard requirements:
-- Correct spelling, grammar, inflection, punctuation, and terminology throughout.
-- Use one language consistently for ordinary prose and generic enterprise-architecture
-  concepts. Correct accidental code-switched fragments and malformed localized terms.
-- Preserve the supplied protected business-object names and identifiers exactly. Also preserve
-  established business slang or industry jargon when intentionally used (for example, a
-  standard term such as "Single Point of Failure"). Do not treat malformed or mixed-language
-  standard terms as protected jargon.
-- Preserve every fact, number, identifier, genuine proper name, uncertainty marker, and
-  Markdown structure. Do not add, omit, or reinterpret information.
-- Do not mention Cypher, schemas, databases, internal labels, or this editing instruction.
-
-Return only the polished answer."""
 
 _EXECUTE_CYPHER_TOOL_SCHEMA: dict = {
     "type": "function",
@@ -160,12 +141,6 @@ def run_query_chat_turn(question: str, config: AppConfig, response_locale: str |
             final_response, cypher_query, rows = _run_prompt_only_turn(
                 turn_messages, llm_client, neo4j_client, response_locale
             )
-        final_response = _polish_response_language(
-            llm_client,
-            question,
-            final_response,
-            _collect_protected_names(rows),
-        )
 
     except (LlmClientError, Neo4jConnectionError, Neo4jQueryError, QueryValidationError) as exc:
         write_debug_log(
@@ -202,39 +177,6 @@ def _diagram_followup_response(locale: str | None) -> str:
     if normalize_locale(locale or "") == "en":
         return "You can now open the relationships from the previous answer as a diagram."
     return "Sie können die Zusammenhänge aus der vorherigen Antwort jetzt als Diagramm öffnen."
-
-
-def _polish_response_language(
-    llm_client: OpenAICompatibleClient,
-    question: str,
-    answer: str,
-    protected_names: list[str] | None = None,
-) -> str:
-    """Run a constrained second pass that improves language without changing facts."""
-    if not answer.strip():
-        return answer
-    messages = [
-        {"role": "system", "content": _RESPONSE_POLISH_PROMPT},
-        {
-            "role": "user",
-            "content": (
-                f"User message (determines the target language):\n{question}\n\n"
-                "Protected business-object names and identifiers "
-                f"(preserve exactly):\n{json.dumps(protected_names or [], ensure_ascii=False)}\n\n"
-                f"Answer to polish:\n{answer}"
-            ),
-        },
-    ]
-    try:
-        polished = llm_client.generate_chat(messages).strip()
-    except LlmClientError:
-        return answer
-    return polished or answer
-
-
-def _collect_protected_names(rows: list[dict]) -> list[str]:
-    """Return distinct string values from query results that must not be translated."""
-    return collect_seed_candidates(rows)
 
 
 def _run_prompt_only_turn(
