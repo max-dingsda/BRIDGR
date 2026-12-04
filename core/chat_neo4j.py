@@ -72,12 +72,6 @@ def _is_fixed_visualization_query(query: str) -> bool:
     return normalized in {
         "MATCH (n) WHERE n.name = $value AND any(l IN labels(n) WHERE l IN $visual_labels) "
         "RETURN elementId(n) AS eid, [l IN labels(n) WHERE l IN $visual_labels][0] AS label",
-        "MATCH (n)-[r]-(m) WHERE elementId(n) IN $element_ids AND type(r) IN $relationship_types "
-        "AND any(l IN labels(m) WHERE l IN $visual_labels) RETURN elementId(n) AS source_eid, "
-        "elementId(m) AS target_eid, type(r) AS relationship_type, startNode(r) = n AS outgoing, "
-        "[l IN labels(m) WHERE l IN $visual_labels][0] AS target_label, m.name AS target_name",
-        "MATCH (a)-[r:MAY_SERVE]->(b) WHERE elementId(a) IN $element_ids AND elementId(b) IN $element_ids "
-        "RETURN elementId(a) AS source_eid, elementId(b) AS target_eid, type(r) AS relationship_type",
         "MATCH (a)-[r]->(b) WHERE elementId(a) IN $element_ids AND elementId(b) IN $element_ids "
         "AND type(r) IN $relationship_types RETURN elementId(a) AS source_eid, elementId(b) AS target_eid, "
         "type(r) AS relationship_type",
