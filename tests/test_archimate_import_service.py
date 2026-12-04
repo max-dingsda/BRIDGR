@@ -454,6 +454,19 @@ def test_import_org_prozess_skipped_without_bridgr_relation_entry() -> None:
 
 # --- confirm_archimate_candidate_node ---
 
+def test_confirm_candidate_rejects_untrusted_relation_label_before_writes() -> None:
+    client = RecordingNeo4jClient(read_results={})
+    with pytest.raises(ValueError, match="Label"):
+        confirm_archimate_candidate_node(
+            client, label="Application", candidate_name="SAP", target_name="SAP ERP",
+            archimate_id="id-app",
+            relations=[{"direction": "outgoing", "relation_type": "Association",
+                        "other_label": "Process) DETACH DELETE n //", "other_name": "Order"}],
+            mapping=_DEFAULT_MAPPING,
+        )
+    assert client.queries == []
+
+
 def test_confirm_archimate_candidate_node_binds_source_scoped_identity_to_target() -> None:
     client = RecordingNeo4jClient(read_results={})
 

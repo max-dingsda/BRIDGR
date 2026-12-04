@@ -113,10 +113,14 @@ def confirm_archimate_candidate_node(
     relations: list[dict] | None = None,
     mapping: dict | None = None,
 ) -> None:
+    from core.graph_schema import QUERY_NODE_SCHEMA
+    if label not in QUERY_NODE_SCHEMA:
+        raise ValueError(f"Unbekanntes Label: {label}")
+    for relation in relations or []:
+        other_label = relation.get("other_label", "")
+        if other_label and other_label not in QUERY_NODE_SCHEMA:
+            raise ValueError(f"Unbekanntes Label: {other_label}")
     with neo4j_client.transaction():
-        from core.graph_schema import QUERY_NODE_SCHEMA
-        if label not in QUERY_NODE_SCHEMA:
-            raise ValueError(f"Unbekanntes Label: {label}")
         neo4j_client.execute_write(
             f"MATCH (n:{label} {{name: $target_name}}) SET n.archimate_id = $archimate_id, n.archimate_source = $archimate_source",
             {"target_name": target_name, "archimate_id": archimate_id, "archimate_source": archimate_source},
