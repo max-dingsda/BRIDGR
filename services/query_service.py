@@ -336,7 +336,10 @@ def _extract_cypher_from_response(response_text: str) -> str:
 def _collect_alias_hints(cypher_query: str, neo4j_client) -> list[str]:
     hints: list[str] = []
     seen: set[str] = set()
-    for term in re.findall(r"'([^']{2,})'", cypher_query):
+    for match in re.finditer(r"(['\"])((?:\\.|(?!\1).)*?)\1", cypher_query):
+        term = re.sub(r"\\(['\"\\])", r"\1", match.group(2))
+        if len(term) < 2:
+            continue
         for row in lookup_alias_matches(neo4j_client, term):
             entity_name = str(row.get("entity_name", "")).strip()
             entity_type = str(row.get("entity_type", "")).strip()

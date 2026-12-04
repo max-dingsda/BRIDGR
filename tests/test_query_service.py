@@ -21,6 +21,17 @@ from services.query_service import (
 )
 
 
+def test_alias_hints_find_double_quoted_cypher_literals(monkeypatch):
+    lookup = MagicMock(return_value=[{"entity_name": "Mail System", "entity_type": "Application"}])
+    monkeypatch.setattr(query_service, "lookup_alias_matches", lookup)
+
+    hints = query_service._collect_alias_hints('MATCH (a:Application) WHERE a.name = "mail" RETURN a.name', MagicMock())
+
+    assert len(hints) == 1
+    assert 'Mail System' in hints[0]
+    assert lookup.call_args.args[1] == "mail"
+
+
 @pytest.mark.parametrize("mode", ["prompt-only", "tool-use"])
 @pytest.mark.parametrize("query", ["MATCH (a:Application) RETURN a.name AS name", ""])
 def test_grounded_answer_preserves_negation_number_and_identifier(mode, query, monkeypatch):
