@@ -849,14 +849,12 @@ Das Schema ist nicht datenbankintrospektiv, sondern wird aus `core/graph_schema.
 aufgebaut. Dadurch lassen sich interne Knotentypen wie `ManualDecision` ohne Verrenkungen
 ausserhalb des Chat-Schemas halten.
 
-Nach dem fachlichen Antwort-Call durchläuft die fertige Antwort einen zweiten, ausschließlich
-sprachlichen LLM-Call. Dieser Sprach-Editor erhält die letzte natürliche Nutzerfrage, den
-Antwortentwurf und die aus dem Query-Ergebnis abgeleiteten geschützten Objektbezeichnungen
-und Identifikatoren. Er glättet Rechtschreibung, Grammatik und unbeabsichtigte
-Sprachmischungen in der Sprache der Nutzerfrage, ohne Fakten, Zahlen, Unsicherheiten,
-Markdown oder geschützte Namen zu verändern. Etablierter Business-Slang darf erhalten
-bleiben. Schlägt dieser Call fehl oder liefert er keinen Text, wird der fachliche Entwurf
-unverändert ausgegeben.
+Der fachliche Antwort-Call erhält die Anweisung, in der Sprache der letzten Nutzernachricht
+zu antworten. Seine Antwort wird ohne zweiten sprachlichen LLM-Call ausgegeben. Das gilt
+auch für Folgeantworten, die Gesprächskontext ohne erneute Graphabfrage verwenden. So können
+Fakten, Zahlen, Verneinungen, Identifikatoren und Unsicherheiten nicht durch eine nachgelagerte
+Umschreibung verändert werden; die fachliche Richtigkeit der ursprünglichen Antwort wird
+dadurch nicht unabhängig garantiert.
 
 Die UI-Sprache steuert ausschließlich katalogisierte UI-Texte. Freie Inhalte wie
 Chat-Nachrichten, Nutzereingaben und fachliche Objektbezeichnungen werden nach dem LLM-Call
@@ -1101,7 +1099,7 @@ bestätigt werden.
 - Relative Konfigurations-/Datenpfade beziehen sich stets auf die Repository-Wurzel, unabhängig von Arbeitsverzeichnis und Existenz. Absolute Pfade bleiben gültig. Nur CMDB-Typdateien werden unterstützt. Leere `cmdb_type_files` bedeuten beim Prozessimport keine CMDB; expliziter Sync meldet fehlende Konfiguration. Legacy-Schlüssel werden mit Warnung verworfen, ohne Fallback.
 - Chat benötigt eigene `neo4j_chat_user` / `neo4j_chat_password` (Umgebungsvariablen `NEO4J_CHAT_USERNAME` / `NEO4J_CHAT_PASSWORD`) und eine explizite Datenbank. Der Benutzer muss vom Schreiber abweichen und rein lesende Rechte besitzen. Die aktuelle Rechteprüfung (`SHOW USER PRIVILEGES`) benötigt Neo4j Enterprise; gesicherter Chat unterstützt Community nicht. Kein Rückfall auf Schreibrechte. Normale reader/PUBLIC-Ausführungs-/Load-Rechte sind toleriert, die Grammatik sperrt jedoch Prozeduren, externe Ladevorgänge und eigene Funktionen. Boosted-Ausführung, Schreib-/Administrationsrechte werden abgelehnt.
 - Die Chat-Teilmenge erlaubt explizit typisierte Pfade fester Länge, freigegebene skalare Properties/Funktionen, Filter, Aggregationen, `WITH` und passende `UNION`-Zweige. Dynamische Zugriffe, ganze Graphobjekte/Maps, neue ungelabelte Knoten, Subqueries und variable Pfade werden abgelehnt. Promptbeispiele werden über den echten Lesezugang geprüft. Query und Rechteprüfung haben 15 Sekunden Timeout. Mehr als 500 Zeilen oder 100.000 serialisierte Zeichen führen zu einer verständlichen Ablehnung statt stiller Kürzung. Anwendungssichtbarkeit und Datenbank-Schreibschutz ergänzen sich; interne Daten liegen weiterhin physisch im selben Graphen.
-- Die UI-Sprache steuert Katalogtexte, die letzte Benutzernachricht die Antwortsprache; Fachnamen bleiben Quelldaten. Weitergehende Herkunftsmodellierung, `FOLLOWS`-Ersetzungsregeln und geprüfte Sprachpolitur bleiben gemäß D1 im Folge-Backlog.
+- Die UI-Sprache steuert Katalogtexte, die letzte Benutzernachricht die Antwortsprache; Fachnamen bleiben Quelldaten. Auf die fachliche Antwort folgt kein sprachlicher LLM-Call. Weitergehende Herkunftsmodellierung und `FOLLOWS`-Ersetzungsregeln bleiben gemäß D1 im Folge-Backlog.
 
 
 ## 19. Akzeptanzkriterien
@@ -1154,7 +1152,7 @@ bestätigt werden.
 | Alias-Fortschreibung nach Merge | verpflichtend | Quellname verwerfen | verhindert Wiederauftreten derselben Dublette beim Re-Import |
 | Deduplizierung beim Merge | vor jeder Kantenanlage prüfen | blindes Umhängen | verhindert, dass der Merge selbst neuen Müll erzeugt |
 | Fachgraph vs. Entscheidungsgraph | getrennt | ein gemeinsamer überladener Graph | klarere Verantwortlichkeiten und sicherer Chat-Layer |
-| Sprachliche Endredaktion im Chat | separater, faktenbewahrender LLM-Polish-Call nach der fachlichen Antwort | UI-Locale als Antwortsprache oder wortweise UI-Nachübersetzung freier Texte | Antwortsprache folgt der Nutzerfrage; geschützte Objektbezeichnungen bleiben stabil und die UI verfälscht keine LLM-Ausgabe |
+| Antwortsprache im Chat | Fachlicher Antwort-Call folgt der letzten Nutzernachricht; Ausgabe ohne zweiten Redaktions-Call | separater LLM-Polish-Call oder wortweise UI-Nachübersetzung | Vermeidet eine zusätzliche unkontrollierte Umschreibung von Fakten und Identifikatoren; die fachliche Antwort selbst muss weiterhin geerdet sein |
 | CMDB-Import-Format | eine CSV-Datei pro Objektart mit Beziehungsspalten | gemischte Entities-Datei + separate Relationsdatei | entspricht realen CMDB-Export-Strukturen (z. B. ServiceNow, Jira Asset Management); konfigurierbarer Mehrwert-Separator unterstützt gängige Formate |
 
 ---

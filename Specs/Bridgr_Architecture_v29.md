@@ -748,13 +748,11 @@ The LLM is the orchestrator for domain graph queries. It generates read-only Cyp
 
 The schema is not database introspective but is built from `core/graph_schema.py`. This allows internal node types like `ManualDecision` to be kept outside the chat schema without contortions.
 
-After the domain answer call, the completed answer passes through a second LLM call that is
-limited to language editing. This editor receives the latest natural-language user question,
-the answer draft, and protected business-object names and identifiers derived from the query
-result. It improves spelling, grammar, and accidental language mixing in the language of the
-user question without changing facts, numbers, uncertainty markers, Markdown, or protected
-names. Established business slang may remain. If this call fails or returns no text, the domain
-answer draft is returned unchanged.
+The domain answer call is instructed to answer in the language of the latest user message.
+Its answer is returned without a second LLM editing pass, including for follow-ups that reuse
+conversation context without another graph query. This avoids changing facts, numbers,
+negations, identifiers, or uncertainty in a subsequent rewrite; it does not independently
+guarantee the factual correctness of the domain answer itself.
 
 The UI locale controls catalogued UI text only. Free content such as chat messages, user input,
 and domain-object names is never localized through word-by-word replacement after the LLM call,
@@ -990,7 +988,7 @@ Every v1 write operation that can change a global graph state requires a validat
 - Relative configuration/data paths are always rooted at the repository directory, independent of current working directory or target existence. Absolute paths remain supported. CMDB import supports type files only; empty `cmdb_type_files` means no CMDB in process import, and explicit CMDB sync reports missing configuration. Legacy entity/relation-file configuration is discarded with a warning and has no fallback.
 - Chat uses a separate `neo4j_chat_user` / `neo4j_chat_password` (environment fallbacks `NEO4J_CHAT_USERNAME` / `NEO4J_CHAT_PASSWORD`) and an explicit database. The account must differ from the writer and have read-only grants. The current privilege check requires Neo4j Enterprise (`SHOW USER PRIVILEGES`); Community is not supported for secured chat. There is no writer fallback. The reader/PUBLIC baseline can include normal procedure/function execution or load grants, but the chat grammar permits neither procedure calls, external loading, nor custom functions. Boosted execution, write and administration grants are rejected.
 - The chat parser allows explicitly typed fixed-length graph patterns, approved scalar properties/functions, filters, aggregation, `WITH`, and aligned `UNION` branches. Dynamic properties, whole graph objects/maps, unlabeled new nodes, subqueries, procedure calls, and variable-length paths are rejected. Every prompt example is exercised against the real read-only boundary. Queries and privilege checks have a 15-second database timeout; results exceeding 500 rows or 100,000 serialized characters are rejected rather than silently truncated. These are application visibility controls in addition to database write protection, not physical separation of internal graph data.
-- UI locale selects catalogued interface text. Chat prose follows the most recent user message; business names remain source data. Broader provenance, `FOLLOWS` replacement semantics, and answer-polishing invariants remain deferred under decision D1.
+- UI locale selects catalogued interface text. Chat prose follows the most recent user message; business names remain source data. The domain answer has no subsequent LLM editing pass. Broader provenance and `FOLLOWS` replacement semantics remain deferred under decision D1.
 
 
 ## 19. Acceptance Criteria
@@ -1038,7 +1036,7 @@ Every v1 write operation that can change a global graph state requires a validat
 | Alias Continuation after Merge | Mandatory | Discard source name | Prevents the recurrence of the same duplicate on re-import |
 | Deduplication during Merge | Check before each edge creation | Blind transfer | Prevents the merge itself from creating new clutter |
 | Domain Graph vs. Decision Graph | Separate | One overloaded graph | Clearer responsibilities and safer chat layer |
-| Final Language Editing in Chat | Separate fact-preserving LLM polish call after the domain answer | UI locale as response language or word-by-word UI post-processing of free text | The response language follows the user question, protected object names remain stable, and the UI cannot corrupt LLM output |
+| Chat response language | Instruct the domain answer call to follow the user's latest message; return its answer without a second editing call | A separate LLM polish call or word-by-word UI post-processing | Avoids an additional uncontrolled rewrite of facts and identifiers; the domain answer itself still requires grounding |
 | CMDB Import Format | One CSV file per object type with relationship columns | Mixed entities file + separate relations file | Matches real CMDB export structures (e.g., ServiceNow, Jira Asset Management); configurable multi-value separator supports common formats |
 
 ---
