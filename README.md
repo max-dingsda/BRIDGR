@@ -131,8 +131,8 @@ Chat requires Neo4j Enterprise and a dedicated read-only account configured with
 `NEO4J_CHAT_PASSWORD`). Writer credentials are never used as a chat fallback.
 Relative paths always refer to the repository root. Only CMDB type files are supported.
 
-Real database regressions are opt-in only, including in CI. They create and
-remove an isolated temporary database:
+Real database regressions are opt-in and are not part of the CI pipeline. The
+local run creates and removes an isolated temporary database:
 
 ```powershell
 $env:BRIDGR_RUN_NEO4J_TESTS = '1'

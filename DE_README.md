@@ -347,8 +347,8 @@ Chat benötigt Neo4j Enterprise und einen eigenen Lesezugang über
 `NEO4J_CHAT_PASSWORD`). Kein Rückfall auf den Schreibzugang.
 Relative Pfade beziehen sich immer auf die Repository-Wurzel. Nur CMDB-Typdateien werden unterstützt.
 
-Echte Datenbankregressionen sind ausschließlich opt-in, auch in CI. Sie legen eine
-isolierte temporäre Datenbank an und entfernen sie anschließend:
+Echte Datenbankregressionen sind ausschließlich opt-in und kein Bestandteil der
+CI-Pipeline. Der lokale Lauf legt eine isolierte temporäre Datenbank an und entfernt sie anschließend:
 
 ```powershell
 $env:BRIDGR_RUN_NEO4J_TESTS = '1'
